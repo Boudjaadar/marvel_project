@@ -20,8 +20,8 @@ else:
     print(f"\n✅ {len(transitions)} transitions récupérées.")
 
 
-# Créer un graphe orienté
-G = nx.DiGraph()
+# Créer un graphe orienté (Multi : garde les mesures répétées d'une même transition)
+G = nx.MultiDiGraph()
 
 # Ajouter les transitions au graphe
 for transition in transitions:
@@ -83,7 +83,7 @@ except nx.NetworkXNoCycle:
 # Calcul du chemin critique
 try:
     chemin_critique = nx.dag_longest_path(G, weight="weight")
-    poids_total = sum(G.edges[chemin_critique[i], chemin_critique[i+1]]['weight']
+    poids_total = sum(max(d['weight'] for d in G[chemin_critique[i]][chemin_critique[i+1]].values())
                       for i in range(len(chemin_critique) - 1))
     print("\n⭐ Chemin critique :", chemin_critique)
     print("⚡ Poids total du chemin critique :", poids_total)

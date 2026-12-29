@@ -7,6 +7,8 @@ import networkx as nx
 from pyvis.network import Network
 import ast
 
+from importation import inserer_transitions
+
 app = Flask(__name__)
 app.secret_key = "supersecretkey"
 app.config['UPLOAD_FOLDER'] = 'uploads'
@@ -28,17 +30,6 @@ def load_quantum_names():
     else:
         print(f"Erreur : Le fichier '{QNAMES_FILE}' est introuvable.")
         return None
-
-# Fonction pour convertir les nombres quantiques en JSON
-def convert_to_json(quantum_numbers_str):
-    if not quantum_numbers_str or pd.isna(quantum_numbers_str):
-        return json.dumps([])
-    try:
-        quantum_numbers = list(map(int, quantum_numbers_str.split(' ')))
-        return json.dumps(quantum_numbers)
-    except ValueError:
-        print(f"Erreur : Impossible de convertir '{quantum_numbers_str}' en nombres quantiques.")
-        return json.dumps([])
 
 # Fonction pour créer la table transitions si elle n'existe pas
 def create_transitions_table():
@@ -85,31 +76,12 @@ def index():
             conn = sqlite3.connect('marvel.db')
             cursor = conn.cursor()
 
-            # Insérer les données dans la table transitions
-            for index, row in df.iterrows():
-                id_value = row.get('id')
-                wavenumber = row['wavenumber']
-                uncertainty = row.get('uncertainty', 0.0)
-                quantum_numbers_up = convert_to_json(row.get('quantum_numbers_up', ''))
-                quantum_numbers_low = convert_to_json(row.get('quantum_numbers_low', ''))
-                line_status = row.get('line_status', 0)
-                src_status = row.get('src_status', 0)
-                src = row.get('src', '')
-
-                if id_value is not None:
-                    cursor.execute('''
-                        INSERT INTO transitions (id, wavenumber, uncertainty, quantum_numbers_up, quantum_numbers_low, line_status, src_status, src)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    ''', (id_value, wavenumber, uncertainty, quantum_numbers_up, quantum_numbers_low, line_status, src_status, src))
-                else:
-                    cursor.execute('''
-                        INSERT INTO transitions (wavenumber, uncertainty, quantum_numbers_up, quantum_numbers_low, line_status, src_status, src)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
-                    ''', (wavenumber, uncertainty, quantum_numbers_up, quantum_numbers_low, line_status, src_status, src))
+            # Insérer les données (les transitions déjà présentes sont ignorées)
+            inserees, ignorees = inserer_transitions(cursor, df)
 
             conn.commit()
             conn.close()
-            flash("Données insérées avec succès !", "success")
+            flash(f"{inserees} transitions insérées, {ignorees} déjà présentes ignorées.", "success")
             show_graph_button = True  # Afficher le bouton après un téléversement réussi
             return render_template('index.html', show_graph_button=show_graph_button)
 
@@ -135,8 +107,8 @@ def graph():
         flash("Aucune transition trouvée dans la base de données.", "error")
         return redirect(url_for('index'))
 
-    # Créer un graphe orienté
-    G = nx.DiGraph()
+    # Créer un graphe orienté (Multi : garde les mesures répétées d'une même transition)
+    G = nx.MultiDiGraph()
 
     # Ajouter les transitions au graphe
     for transition in transitions:

@@ -106,7 +106,7 @@ def generer_matrice_design_coo():
         if num_up == fondamental_num:
             lignes.append(i)
             colonnes.append(num_up)
-            valeurs.append(0 if ground_energy_status == 0 else -1)  # 0 ou -1 selon ground_energy_status
+            valeurs.append(0 if ground_energy_status == 0 else 1)  # 0 ou 1 selon ground_energy_status
 
         if num_low == fondamental_num:
             lignes.append(i)
@@ -127,6 +127,9 @@ matrice_coo = generer_matrice_design_coo()
 
 # Supprimer les doublons dans la matrice COO
 matrice_coo.sum_duplicates()
+
+# Supprimer les zéros explicites (état fondamental fixé)
+matrice_coo.eliminate_zeros()
 
 # Convertir la matrice COO en CSR
 matrice_csr = matrice_coo.tocsr()

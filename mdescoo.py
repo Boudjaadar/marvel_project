@@ -106,7 +106,7 @@ def generer_matrice_design_coo():
         if num_up == fondamental_num:
             lignes.append(i)
             colonnes.append(num_up)
-            valeurs.append(0 if ground_energy_status == 0 else -1)  # 0 ou -1 selon ground_energy_status
+            valeurs.append(0 if ground_energy_status == 0 else 1)  # 0 ou 1 selon ground_energy_status
 
         if num_low == fondamental_num:
             lignes.append(i)

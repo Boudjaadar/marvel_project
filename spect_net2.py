@@ -35,8 +35,8 @@ if not transitions:
 else:
     print(f"\n✅ {len(transitions)} transitions récupérées.")
 
-# Créer un graphe orienté
-G = nx.DiGraph()
+# Créer un graphe orienté (Multi : garde les mesures répétées d'une même transition)
+G = nx.MultiDiGraph()
 
 # Ajouter les transitions au graphe
 for transition in transitions:
@@ -100,7 +100,7 @@ except nx.NetworkXNoCycle:
 # Calcul du chemin critique
 try:
     chemin_critique = nx.dag_longest_path(G, weight="weight")
-    poids_total = sum(G.edges[chemin_critique[i], chemin_critique[i+1]]['weight']
+    poids_total = sum(max(d['weight'] for d in G[chemin_critique[i]][chemin_critique[i+1]].values())
                       for i in range(len(chemin_critique) - 1))
     print("\n⭐ Chemin critique :", chemin_critique)
     print("⚡ Poids total du chemin critique :", poids_total)
@@ -128,7 +128,8 @@ net.show_buttons(filter_=['physics'])
 net.write_html("spectroscopic_network.html")
 print("\n✅ Graphe généré : ouvrez spectroscopic_network.html dans un navigateur.")
 
-# Peupler la table components avec les composantes connexes
+# Vider puis peupler la table components avec les composantes connexes
+cursor.execute("DELETE FROM components")
 for component_id, component in enumerate(composantes_connexes, start=1):
     for node in component:
         # Récupérer les transitions associées à ce nœud
